@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>Bitácora Personal</title>
+
+<!-- Esto hace que en iPhone se abra sin la barra de Safari, como una app real -->
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+<meta name="apple-mobile-web-app-title" content="Bitácora" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="theme-color" content="#181c17" />
+<link rel="manifest" href="manifest.json" />
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='20' fill='%23181c17'/%3E%3Ctext x='50' y='64' font-size='54' text-anchor='middle'%3E%F0%9F%93%9D%3C/text%3E%3C/svg%3E" />
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap');
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; }
+
+  body {
+    --bg: #181c17;
+    --surface: #212620;
+    --surface-2: #272c25;
+    --border: #363d31;
+    --text: #f1ede2;
+    --text-muted: #9aa393;
+    --text-dim: #6b7264;
+    --accent: #d9a441;
+    --success: #8fae72;
+    --success-soft: #26301f;
+    --danger: #c1604a;
+    --danger-soft: #33241f;
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+  }
+
+  #app {
+    min-height: 100vh;
+    min-height: 100dvh;
+    width: 100%;
+    max-width: 480px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .display { font-family: 'Bebas Neue', sans-serif; letter-spacing: 0.03em; }
+  .mono { font-family: 'JetBrains Mono', monospace; }
+
+  .app-header {
+    padding: calc(18px + env(safe-area-inset-top)) 20px 0;
+    border-bottom: 1px solid var(--border);
+    position: sticky; top: 0; background: var(--bg); z-index: 10;
+  }
+  .app-header .eyebrow {
+    font-size: 11px; text-transform: uppercase; letter-spacing: 0.14em;
+    color: var(--text-dim); margin-bottom: 2px;
+  }
+  .app-header h1 { font-size: 28px; line-height: 1; color: var(--text); margin: 0; display:inline-block; }
+  .save-dot {
+    width: 7px; height: 7px; border-radius: 999px; background: var(--accent);
+    opacity: 0; transition: opacity .2s ease; display:inline-block; margin-left:8px;
+  }
+  .save-dot.on { opacity: 1; }
+
+  .module-tabs { display: flex; gap: 6px; overflow-x: auto; padding: 12px 0 12px; scrollbar-width: none; }
+  .module-tabs::-webkit-scrollbar { display: none; }
+  .module-chip {
+    display: flex; align-items: center; gap: 6px;
+    padding: 7px 12px; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--surface);
+    color: var(--text-muted); font-size: 12.5px; font-weight: 600;
+    white-space: nowrap; flex-shrink: 0; cursor: pointer;
+  }
+  .module-chip.active { background: var(--accent); border-color: var(--accent); color: #201704; }
+
+  .content { flex: 1; padding: 16px 16px 90px; }
+
+  .bottom-nav {
+    position: sticky; bottom: 0; display: flex;
+    border-top: 1px solid var(--border); background: var(--bg);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .nav-btn {
+    flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    padding: 10px 0 12px; color: var(--text-dim); background: none; border: none;
+    font-size: 11px; font-family: 'Inter', sans-serif; cursor:pointer;
+  }
+  .nav-btn.active { color: var(--accent); }
+  .nav-icon { font-size: 17px; line-height:1; }
+
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 14px; }
+
+  .habit-row { display: flex; align-items: center; gap: 12px; padding: 13px 14px; border-bottom: 1px solid var(--border); }
+  .habit-row:last-child { border-bottom: none; }
+  .habit-icon {
+    width: 34px; height: 34px; border-radius: 9px; display: flex; align-items: center; justify-content: center;
+    background: var(--surface-2); color: var(--text-muted); flex-shrink: 0; font-size:16px;
+  }
+  .habit-icon.done { background: var(--success-soft); }
+  .habit-label { font-size: 14.5px; font-weight: 600; color: var(--text); }
+  .habit-sub { font-size: 11.5px; color: var(--text-dim); margin-top: 1px; }
+
+  .toggle-btn {
+    margin-left: auto; width: 40px; height: 40px; border-radius: 999px;
+    border: 1.5px solid var(--border); background: var(--surface-2);
+    display: flex; align-items: center; justify-content: center; color: var(--text-dim); flex-shrink: 0;
+    cursor: pointer; font-size: 16px;
+  }
+  .toggle-btn.done { background: var(--success-soft); border-color: var(--success); color: var(--success); }
+
+  .estirar-dots { margin-left: auto; display: flex; gap: 6px; background: none; border: none; cursor:pointer; padding:6px; }
+  .estirar-dot { width: 14px; height: 14px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--surface-2); }
+  .estirar-dot.on { background: var(--accent); border-color: var(--accent); }
+
+  .stepper { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .stepper button {
+    width: 30px; height: 30px; border-radius: 8px; background: var(--surface-2);
+    border: 1px solid var(--border); color: var(--text); display: flex; align-items: center; justify-content: center;
+    cursor: pointer; font-size:16px;
+  }
+  .stepper .count { font-family: 'JetBrains Mono', monospace; font-size: 15px; min-width: 16px; text-align: center; }
+
+  textarea.log-input {
+    width: 100%; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px;
+    color: var(--text); font-size: 13px; padding: 10px 12px; font-family: 'Inter', sans-serif;
+    resize: vertical; min-height: 60px;
+  }
+  textarea.log-input::placeholder { color: var(--text-dim); }
+
+  .week-nav { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .week-nav button {
+    width: 34px; height: 34px; border-radius: 9px; background: var(--surface); border: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: center; color: var(--text); cursor:pointer; font-size:16px;
+  }
+  .week-nav button:disabled { opacity: 0.3; }
+  .week-nav .label { font-size: 13px; font-weight: 600; text-align: center; }
+
+  .grid-wrap { overflow-x: auto; }
+  .grid-table { width: 100%; border-collapse: collapse; min-width: 460px; }
+  .grid-table th {
+    font-size: 10.5px; color: var(--text-dim); font-weight: 600; padding: 4px 3px 8px;
+    text-align: center; text-transform: uppercase; letter-spacing: 0.04em;
+  }
+  .grid-table th.row-head, .grid-table td.row-head { text-align: left; padding-left: 2px; }
+  .grid-table td { padding: 3px; text-align: center; }
+  .grid-cell {
+    width: 30px; height: 30px; border-radius: 8px; display: inline-flex; align-items: center; justify-content: center;
+    background: var(--surface-2); border: 1px solid var(--border); color: var(--text-dim); font-size: 12px;
+    font-family: 'JetBrains Mono', monospace; cursor:pointer;
+  }
+  .grid-cell.done { background: var(--success-soft); border-color: var(--success); color: var(--success); }
+  .grid-cell.today-col { box-shadow: 0 0 0 1.5px var(--accent) inset; }
+  .grid-row-label { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+
+  .progress-item { padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .progress-item:last-child { border-bottom: none; }
+  .progress-top { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 6px; }
+  .progress-name { font-size: 13px; font-weight: 600; }
+  .progress-num { font-family: 'JetBrains Mono', monospace; font-size: 12.5px; color: var(--text-muted); }
+  .progress-track { height: 6px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+  .progress-fill { height: 100%; border-radius: 999px; background: var(--accent); }
+  .progress-fill.complete { background: var(--success); }
+
+  .history-item {
+    display: flex; align-items: center; justify-content: space-between; padding: 14px;
+    border-bottom: 1px solid var(--border); width:100%; background:none; border-left:none; border-right:none; border-top:none;
+    text-align:left; cursor:pointer; color:inherit; font-family:inherit;
+  }
+  .history-item:last-child { border-bottom: none; }
+  .history-date { font-size: 13.5px; font-weight: 600; }
+  .history-score { font-family: 'JetBrains Mono', monospace; font-size: 15px; color: var(--accent); }
+
+  .section-title { font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; color: var(--text-dim); margin: 20px 0 10px; font-weight: 600; }
+  .section-title:first-child { margin-top: 0; }
+
+  .long-card { display: flex; align-items: center; gap: 12px; padding: 14px; border-bottom: 1px solid var(--border); flex-wrap: wrap; }
+  .long-card:last-child { border-bottom: none; }
+  .long-badge {
+    font-size: 11px; font-weight: 700; padding: 4px 9px; border-radius: 999px; font-family: 'JetBrains Mono', monospace;
+    background: var(--success-soft); color: var(--success); flex-shrink: 0;
+  }
+  .long-badge.overdue { background: var(--danger-soft); color: var(--danger); }
+  .mark-btn {
+    margin-left: auto; padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--accent);
+    background: var(--accent); color: #201704; font-size: 12px; font-weight: 700; flex-shrink: 0; cursor:pointer;
+  }
+  .mark-btn.done { background: var(--surface-2); border-color: var(--border); color: var(--text-dim); }
+
+  .empty-state { text-align: center; padding: 40px 20px; color: var(--text-dim); font-size: 13px; }
+
+  .backup-row { display:flex; gap:10px; padding: 14px; }
+  .backup-btn {
+    flex:1; padding: 12px; border-radius: 10px; border:1px solid var(--border); background: var(--surface-2);
+    color: var(--text); font-size:12.5px; font-weight:600; cursor:pointer; text-align:center;
+  }
+  .hint { font-size:11px; color: var(--text-dim); padding: 0 14px 14px; line-height:1.5; }
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============================================================
+   CONFIG: módulos, hábitos y metas de ciclo largo
+============================================================ */
+const MODULES = [
+  {
+    id: "fisico", label: "Físico", icon: "💪",
+    rows: [
+      { id: "gimnasio", label: "Gimnasio", icon: "🏋️", type: "bool", target: 4 },
+      { id: "surf", label: "Surf", icon: "🏄", type: "bool", target: 4 },
+      { id: "estirar", label: "Estirar", icon: "🤸", type: "count2", target: 14 },
+      { id: "dormir", label: "Dormir 7h+", icon: "😴", type: "bool", target: 7 },
+      { id: "comida", label: "Comida limpia", icon: "🥗", type: "boolLog", target: 7, sub: "¿Evitaste procesados hoy?", logPlaceholder: "Anota qué comiste y tomaste hoy (comidas y líquidos)…" },
+      { id: "yoga", label: "Yoga", icon: "🧘", type: "bool", target: 1 },
+      { id: "sinAlcoholCafeina", label: "Sin alcohol / cafeína", icon: "☕", type: "bool", target: 7 },
+      { id: "sinFumar", label: "Sin fumar / nicotina", icon: "🚭", type: "bool", target: 7 },
+    ],
+    longGoals: [],
+  },
+  {
+    id: "espiritual", label: "Espiritual", icon: "⛪",
+    rows: [
+      { id: "leer", label: "Leer", icon: "📖", type: "bool", target: 5 },
+      { id: "meditar", label: "Meditar", icon: "🌬️", type: "bool", target: 7 },
+      { id: "repeticion", label: "Repetición positiva", icon: "🔁", type: "bool", target: 7 },
+      { id: "rezar", label: "Rezar", icon: "🙏", type: "bool", target: 7 },
+      { id: "escribir", label: "Escribir", icon: "✍️", type: "boolLog", target: 7, sub: "¿Escribiste hoy?", logPlaceholder: "¿Qué escribiste hoy?" },
+    ],
+    longGoals: [
+      { id: "misa", label: "Ir a misa", icon: "⛪", type: "monthly", target: 2 },
+      { id: "confesion", label: "Confesarme", icon: "🕊️", type: "bimonthly", target: 1 },
+    ],
+  },
+  {
+    id: "mental", label: "Mental", icon: "🧩",
+    rows: [
+      { id: "screenTime", label: "Screen time < 3h30", icon: "📱", type: "boolLog", target: 7, sub: "¿Cumpliste la meta hoy?", logPlaceholder: "¿Cuántas horas de pantalla tuviste hoy?" },
+      { id: "ajedrez", label: "Ajedrez", icon: "♟️", type: "bool", target: 7 },
+      { id: "matematicas", label: "Matemáticas", icon: "🔢", type: "bool", target: 7 },
+      { id: "podcast", label: "Podcast", icon: "🎧", type: "bool", target: 1 },
+      { id: "documental", label: "Documental", icon: "🎬", type: "bool", target: 1 },
+      { id: "impulsos", label: "Control de impulsos", icon: "🌀", type: "bool", target: 7 },
+    ],
+    longGoals: [],
+  },
+  {
+    id: "laboral", label: "Laboral", icon: "💼",
+    rows: [
+      { id: "casos", label: "Casos nuevos", icon: "📁", type: "counterN", target: 3 },
+      { id: "kubernetes", label: "Estudiar Kubernetes", icon: "💻", type: "bool", target: 5 },
+      { id: "activa", label: "Activa (negocio)", icon: "🚀", type: "bool", target: 7 },
+    ],
+    longGoals: [],
+  },
+];
+
+const DIAS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+const DIAS_LARGO = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"];
+const MESES = ["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+
+/* ============================================================
+   HELPERS DE FECHA
+============================================================ */
+function pad(n){ return String(n).padStart(2,"0"); }
+function dateKey(d){ return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate()); }
+function parseKey(key){ const [y,m,d]=key.split("-").map(Number); return new Date(y,m-1,d); }
+function startOfDay(d){ const x=new Date(d); x.setHours(0,0,0,0); return x; }
+function getMonday(d){ const x=startOfDay(d); const day=x.getDay(); const diff=day===0?-6:1-day; x.setDate(x.getDate()+diff); return x; }
+function addDays(d,n){ const x=new Date(d); x.setDate(x.getDate()+n); return x; }
+function daysBetween(a,b){ return Math.round((startOfDay(a)-startOfDay(b))/86400000); }
+function weekLabel(monday){
+  const sunday = addDays(monday,6);
+  if (monday.getMonth()===sunday.getMonth()){
+    return monday.getDate()+" – "+sunday.getDate()+" de "+MESES[monday.getMonth()]+" "+monday.getFullYear();
+  }
+  return monday.getDate()+" de "+MESES[monday.getMonth()]+" – "+sunday.getDate()+" de "+MESES[sunday.getMonth()]+" "+sunday.getFullYear();
+}
+function todayLabel(d){ return DIAS_LARGO[d.getDay()===0?6:d.getDay()-1]+" "+d.getDate()+" de "+MESES[d.getMonth()]; }
+function getModule(id){ return MODULES.find(m=>m.id===id); }
+
+/* ============================================================
+   MODELO DE DATOS
+============================================================ */
+function emptyDay(rows){
+  const day = {};
+  rows.forEach(r=>{
+    if (r.type==="bool" || r.type==="boolLog") day[r.id]=false;
+    else day[r.id]=0;
+    if (r.type==="boolLog") day[r.id+"_log"]="";
+  });
+  return day;
+}
+function emptyWeek(monday, rows){
+  const week = {};
+  for(let i=0;i<7;i++) week[dateKey(addDays(monday,i))]=emptyDay(rows);
+  return week;
+}
+function rowProgress(weekData, monday, row){
+  let sum=0;
+  for(let i=0;i<7;i++){
+    const day = weekData[dateKey(addDays(monday,i))];
+    if(!day) continue;
+    sum += (row.type==="bool"||row.type==="boolLog") ? (day[row.id]?1:0) : day[row.id];
+  }
+  return sum;
+}
+
+/* ============================================================
+   CAPA DE ALMACENAMIENTO (localStorage del propio teléfono)
+============================================================ */
+function lsGet(key){
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : null; }
+  catch(e){ return null; }
+}
+function lsSet(key, val){
+  try { localStorage.setItem(key, JSON.stringify(val)); return true; }
+  catch(e){ console.error("Error guardando", e); return false; }
+}
+
+function getWeek(moduleId, mondayKey){
+  const rows = getModule(moduleId).rows;
+  const raw = lsGet("week:"+moduleId+":"+mondayKey);
+  const base = emptyWeek(parseKey(mondayKey), rows);
+  if (raw){
+    Object.keys(base).forEach(dk=>{ base[dk] = Object.assign({}, base[dk], raw[dk]||{}); });
+  }
+  return base;
+}
+function saveWeek(moduleId, mondayKey, weekObj){
+  lsSet("week:"+moduleId+":"+mondayKey, weekObj);
+  const idx = lsGet("weeks-index:"+moduleId) || [];
+  if (!idx.includes(mondayKey)){
+    idx.push(mondayKey); idx.sort();
+    lsSet("weeks-index:"+moduleId, idx);
+  }
+  pulseSave();
+}
+function getIndex(moduleId){
+  return (lsGet("weeks-index:"+moduleId) || []).slice().sort().reverse();
+}
+function getLongGoalEvents(moduleId, goalId){
+  return lsGet("longgoal:"+moduleId+":"+goalId) || [];
+}
+function markLongGoal(moduleId, goalId, todayKey){
+  const events = getLongGoalEvents(moduleId, goalId);
+  if (!events.includes(todayKey)){
+    events.push(todayKey); events.sort();
+    lsSet("longgoal:"+moduleId+":"+goalId, events);
+    pulseSave();
+  }
+}
+
+/* ============================================================
+   ESTADO Y RELOJ
+============================================================ */
+const today = startOfDay(new Date());
+const todayKey = dateKey(today);
+const currentMondayKey = dateKey(getMonday(today));
+
+let state = {
+  moduleId: "fisico",
+  tab: "hoy",
+  viewMondayKey: currentMondayKey,
+};
+
+let saveTimeout = null;
+function pulseSave(){
+  const dot = document.getElementById("save-dot");
+  if (!dot) return;
+  dot.classList.add("on");
+  clearTimeout(saveTimeout);
+  saveTimeout = setTimeout(()=>dot.classList.remove("on"), 500);
+}
+
+/* ============================================================
+   RENDER
+============================================================ */
+function render(){
+  const mod = getModule(state.moduleId);
+  const app = document.getElementById("app");
+  app.innerHTML = `
+    <div class="app-header">
+      <div class="eyebrow">Bitácora personal</div>
+      <h1 class="display">${mod.label}</h1>
+      <span class="save-dot" id="save-dot"></span>
+      <div class="module-tabs">
+        ${MODULES.map(m=>`
+          <button class="module-chip ${m.id===state.moduleId?'active':''}" data-action="set-module" data-module="${m.id}">
+            ${m.icon} ${m.label}
+          </button>
+        `).join("")}
+      </div>
+    </div>
+    <div class="content" id="content"></div>
+    <div class="bottom-nav">
+      <button class="nav-btn ${state.tab==='hoy'?'active':''}" data-action="set-tab" data-tab="hoy">
+        <span class="nav-icon">✅</span> Hoy
+      </button>
+      <button class="nav-btn ${state.tab==='semana'?'active':''}" data-action="set-tab" data-tab="semana">
+        <span class="nav-icon">📅</span> Semana
+      </button>
+      <button class="nav-btn ${state.tab==='historial'?'active':''}" data-action="set-tab" data-tab="historial">
+        <span class="nav-icon">🕓</span> Historial
+      </button>
+    </div>
+  `;
+  renderContent();
+  attachEvents();
+}
+
+function renderContent(){
+  const content = document.getElementById("content");
+  const mod = getModule(state.moduleId);
+  if (state.tab === "hoy") content.innerHTML = renderHoy(mod);
+  else if (state.tab === "semana") content.innerHTML = renderSemana(mod);
+  else content.innerHTML = renderHistorial(mod);
+}
+
+function rowRowHtml(row, day){
+  const Icon = row.icon;
+  if (row.type === "count2"){
+    return `
+      <div class="habit-row" data-row="${row.id}">
+        <div class="habit-icon ${day[row.id]>0?'done':''}">${Icon}</div>
+        <div>
+          <div class="habit-label">${row.label}</div>
+          <div class="habit-sub">${day[row.id]}/2 veces hoy</div>
+        </div>
+        <button class="estirar-dots" data-action="toggle-row" data-row="${row.id}">
+          <span class="estirar-dot ${day[row.id]>=1?'on':''}"></span>
+          <span class="estirar-dot ${day[row.id]>=2?'on':''}"></span>
+        </button>
+      </div>`;
+  }
+  if (row.type === "counterN"){
+    return `
+      <div class="habit-row" data-row="${row.id}">
+        <div class="habit-icon ${day[row.id]>=row.target?'done':''}">${Icon}</div>
+        <div>
+          <div class="habit-label">${row.label}</div>
+          <div class="habit-sub">Meta: ${row.target}x / semana</div>
+        </div>
+        <div class="stepper">
+          <button data-action="adjust-counter" data-row="${row.id}" data-delta="-1">−</button>
+          <span class="count">${day[row.id]}</span>
+          <button data-action="adjust-counter" data-row="${row.id}" data-delta="1">+</button>
+        </div>
+      </div>`;
+  }
+  if (row.type === "boolLog"){
+    return `
+      <div data-row="${row.id}">
+        <div class="habit-row">
+          <div class="habit-icon ${day[row.id]?'done':''}">${Icon}</div>
+          <div>
+            <div class="habit-label">${row.label}</div>
+            <div class="habit-sub">${row.sub||""}</div>
+          </div>
+          <button class="toggle-btn ${day[row.id]?'done':''}" data-action="toggle-row" data-row="${row.id}">
+            ${day[row.id]?'✓':'✕'}
+          </button>
+        </div>
+        <div style="padding:0 14px 14px">
+          <textarea class="log-input" data-action="log-input" data-row="${row.id}" placeholder="${row.logPlaceholder||''}">${day[row.id+"_log"]||""}</textarea>
+        </div>
+      </div>`;
+  }
+  // bool
+  return `
+    <div class="habit-row" data-row="${row.id}">
+      <div class="habit-icon ${day[row.id]?'done':''}">${Icon}</div>
+      <div>
+        <div class="habit-label">${row.label}</div>
+        <div class="habit-sub">Meta: ${row.target}x / semana</div>
+      </div>
+      <button class="toggle-btn ${day[row.id]?'done':''}" data-action="toggle-row" data-row="${row.id}">
+        ${day[row.id]?'✓':'✕'}
+      </button>
+    </div>`;
+}
+
+function longGoalHtml(goal){
+  const events = getLongGoalEvents(state.moduleId, goal.id);
+  const markedToday = events.includes(todayKey);
+  if (goal.type === "monthly"){
+    const monthPrefix = todayKey.slice(0,7);
+    const count = events.filter(e=>e.startsWith(monthPrefix)).length;
+    const complete = count >= goal.target;
+    return `
+      <div class="long-card">
+        <div class="habit-icon ${complete?'done':''}">${goal.icon}</div>
+        <div>
+          <div class="habit-label">${goal.label}</div>
+          <div class="habit-sub">${count}/${goal.target} este mes</div>
+        </div>
+        <button class="mark-btn ${markedToday?'done':''}" data-action="mark-long" data-goal="${goal.id}" ${markedToday?'disabled':''}>
+          ${markedToday?'Marcado hoy':'Marcar hoy'}
+        </button>
+      </div>`;
+  }
+  const last = events.length>0 ? events[events.length-1] : null;
+  const daysSince = last ? daysBetween(today, parseKey(last)) : null;
+  const overdue = daysSince===null || daysSince>60;
+  return `
+    <div class="long-card">
+      <div class="habit-icon ${!overdue?'done':''}">${goal.icon}</div>
+      <div>
+        <div class="habit-label">${goal.label}</div>
+        <div class="habit-sub">${daysSince===null?'Aún no registrado':'Hace '+daysSince+' días'}</div>
+      </div>
+      <span class="long-badge ${overdue?'overdue':''}">${overdue?'Atrasado':'Al día'}</span>
+      <button class="mark-btn ${markedToday?'done':''}" data-action="mark-long" data-goal="${goal.id}" ${markedToday?'disabled':''}>
+        ${markedToday?'✓':'Marcar'}
+      </button>
+    </div>`;
+}
+
+function renderHoy(mod){
+  const week = getWeek(mod.id, currentMondayKey);
+  const day = week[todayKey];
+  let html = `<div class="section-title">${todayLabel(today)}</div><div class="card">`;
+  mod.rows.forEach(row=>{ html += rowRowHtml(row, day); });
+  html += `</div>`;
+  if (mod.longGoals.length>0){
+    html += `<div class="section-title">Metas de ciclo largo</div><div class="card">`;
+    mod.longGoals.forEach(g=>{ html += longGoalHtml(g); });
+    html += `</div>`;
+  }
+  html += `<p style="font-size:12px;color:var(--text-dim);margin-top:14px;text-align:center">Toca cada hábito para marcarlo. Se guarda automáticamente en este teléfono.</p>`;
+  return html;
+}
+
+function renderSemana(mod){
+  const monday = parseKey(state.viewMondayKey);
+  const week = getWeek(mod.id, state.viewMondayKey);
+  const days = Array.from({length:7}, (_,i)=>addDays(monday,i));
+  const isFuture = state.viewMondayKey > currentMondayKey;
+
+  let html = `
+    <div class="week-nav">
+      <button data-action="week-prev">‹</button>
+      <div>
+        <div class="label">${weekLabel(monday)}</div>
+        ${state.viewMondayKey!==currentMondayKey ? `<div style="text-align:center;margin-top:2px"><button data-action="week-today" style="background:none;border:none;color:var(--accent);font-size:11px;padding:0;width:auto;height:auto">volver a esta semana</button></div>` : ""}
+      </div>
+      <button data-action="week-next" ${isFuture?'disabled':''}>›</button>
+    </div>
+    <div class="card" style="padding:12px 10px">
+      <div class="grid-wrap">
+        <table class="grid-table">
+          <thead><tr><th class="row-head"></th>
+            ${days.map(d=>`<th style="${dateKey(d)===todayKey?'color:var(--accent)':''}">${DIAS[d.getDay()===0?6:d.getDay()-1]}<br>${d.getDate()}</th>`).join("")}
+          </tr></thead>
+          <tbody>
+            ${mod.rows.map(row=>{
+              return `<tr>
+                <td class="row-head"><div class="grid-row-label">${row.icon} ${row.label}</div></td>
+                ${days.map(d=>{
+                  const dKey = dateKey(d);
+                  const dayObj = week[dKey] || emptyDay(mod.rows);
+                  const isToday = dKey===todayKey;
+                  const future = dKey > todayKey;
+                  const val = dayObj[row.id];
+                  const isCount = row.type==="count2"||row.type==="counterN";
+                  const isDone = isCount ? val>0 : val;
+                  return `<td><button class="grid-cell ${isDone?'done':''} ${isToday?'today-col':''}" data-action="grid-toggle" data-row="${row.id}" data-day="${dKey}" ${future?'disabled':''}>${isCount?val:(val?'✓':'')}</button></td>`;
+                }).join("")}
+              </tr>`;
+            }).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div class="section-title">Resumen de la semana</div>
+    <div class="card" style="padding:4px 14px">
+      ${mod.rows.map(row=>{
+        const sum = rowProgress(week, monday, row);
+        const pct = Math.min(100, Math.round((sum/row.target)*100));
+        const complete = sum >= row.target;
+        const numLabel = row.type==="count2" ? `${sum}/${row.target}` : `${sum}/${row.target} días`;
+        return `<div class="progress-item">
+          <div class="progress-top"><span class="progress-name">${row.label}</span><span class="progress-num">${numLabel}</span></div>
+          <div class="progress-track"><div class="progress-fill ${complete?'complete':''}" style="width:${pct}%"></div></div>
+        </div>`;
+      }).join("")}
+    </div>
+  `;
+  return html;
+}
+
+function renderHistorial(mod){
+  const index = getIndex(mod.id);
+  let listHtml = "";
+  if (index.length===0){
+    listHtml = `<div class="empty-state">Todavía no hay semanas guardadas en ${mod.label}.<br>Empieza marcando tus hábitos en "Hoy".</div>`;
+  } else {
+    listHtml = `<div class="section-title">Semanas registradas</div><div class="card">`;
+    index.forEach(mondayKey=>{
+      const monday = parseKey(mondayKey);
+      const week = getWeek(mod.id, mondayKey);
+      let totalPct = 0;
+      mod.rows.forEach(row=>{ totalPct += Math.min(1, rowProgress(week, monday, row)/row.target); });
+      const avg = Math.round((totalPct/mod.rows.length)*100);
+      listHtml += `<button class="history-item" data-action="open-history" data-week="${mondayKey}">
+        <div><div class="history-date">${weekLabel(monday)}</div><div class="habit-sub">Toca para ver el detalle</div></div>
+        <div class="history-score">${avg}%</div>
+      </button>`;
+    });
+    listHtml += `</div>`;
+  }
+
+  const backupHtml = `
+    <div class="section-title">Respaldo de datos</div>
+    <div class="card">
+      <div class="backup-row">
+        <button class="backup-btn" data-action="export-data">⬇️ Descargar respaldo</button>
+        <label class="backup-btn" style="display:flex;align-items:center;justify-content:center">
+          ⬆️ Restaurar
+          <input type="file" id="import-file" accept=".json" style="display:none" />
+        </label>
+      </div>
+      <div class="hint">Descarga un archivo con todos tus datos de vez en cuando. Si algún día cambias de teléfono o borras el navegador, puedes restaurarlos con "Restaurar".</div>
+    </div>
+  `;
+
+  return listHtml + backupHtml;
+}
+
+/* ============================================================
+   EVENTOS
+============================================================ */
+function attachEvents(){
+  const app = document.getElementById("app");
+
+  app.onclick = function(e){
+    const el = e.target.closest("[data-action]");
+    if (!el) return;
+    const action = el.dataset.action;
+    const mod = getModule(state.moduleId);
+
+    if (action === "set-module"){
+      state.moduleId = el.dataset.module;
+      state.tab = "hoy";
+      state.viewMondayKey = currentMondayKey;
+      render();
+    }
+    else if (action === "set-tab"){
+      state.tab = el.dataset.tab;
+      if (state.tab === "semana") state.viewMondayKey = currentMondayKey;
+      render();
+    }
+    else if (action === "toggle-row"){
+      const row = mod.rows.find(r=>r.id===el.dataset.row);
+      const week = getWeek(mod.id, currentMondayKey);
+      const day = week[todayKey];
+      if (row.type==="count2") day[row.id] = (day[row.id]+1)%3;
+      else day[row.id] = !day[row.id];
+      saveWeek(mod.id, currentMondayKey, week);
+      renderContent(); attachEvents();
+    }
+    else if (action === "adjust-counter"){
+      const row = mod.rows.find(r=>r.id===el.dataset.row);
+      const delta = Number(el.dataset.delta);
+      const week = getWeek(mod.id, currentMondayKey);
+      const day = week[todayKey];
+      day[row.id] = Math.max(0, day[row.id]+delta);
+      saveWeek(mod.id, currentMondayKey, week);
+      renderContent(); attachEvents();
+    }
+    else if (action === "grid-toggle"){
+      const row = mod.rows.find(r=>r.id===el.dataset.row);
+      const dKey = el.dataset.day;
+      const week = getWeek(mod.id, state.viewMondayKey);
+      const day = week[dKey];
+      if (row.type==="count2") day[row.id] = (day[row.id]+1)%3;
+      else if (row.type==="counterN") day[row.id] = (day[row.id]+1)%7;
+      else day[row.id] = !day[row.id];
+      saveWeek(mod.id, state.viewMondayKey, week);
+      renderContent(); attachEvents();
+    }
+    else if (action === "mark-long"){
+      markLongGoal(mod.id, el.dataset.goal, todayKey);
+      renderContent(); attachEvents();
+    }
+    else if (action === "week-prev"){
+      state.viewMondayKey = dateKey(addDays(parseKey(state.viewMondayKey), -7));
+      renderContent(); attachEvents();
+    }
+    else if (action === "week-next"){
+      state.viewMondayKey = dateKey(addDays(parseKey(state.viewMondayKey), 7));
+      renderContent(); attachEvents();
+    }
+    else if (action === "week-today"){
+      state.viewMondayKey = currentMondayKey;
+      renderContent(); attachEvents();
+    }
+    else if (action === "open-history"){
+      state.viewMondayKey = el.dataset.week;
+      state.tab = "semana";
+      render();
+    }
+    else if (action === "export-data"){
+      exportData();
+    }
+  };
+
+  // textarea logs (debounced)
+  app.querySelectorAll('[data-action="log-input"]').forEach(ta=>{
+    ta.oninput = function(){
+      clearTimeout(ta._debounce);
+      ta._debounce = setTimeout(()=>{
+        const mod = getModule(state.moduleId);
+        const week = getWeek(mod.id, currentMondayKey);
+        week[todayKey][ta.dataset.row+"_log"] = ta.value;
+        saveWeek(mod.id, currentMondayKey, week);
+      }, 500);
+    };
+  });
+
+  const importInput = document.getElementById("import-file");
+  if (importInput){
+    importInput.onchange = function(e){
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(){
+        try {
+          const data = JSON.parse(reader.result);
+          Object.keys(data).forEach(k=> localStorage.setItem(k, data[k]));
+          alert("¡Listo! Tus datos fueron restaurados.");
+          render();
+        } catch(err){
+          alert("No se pudo leer el archivo. Asegúrate de que sea un respaldo válido.");
+        }
+      };
+      reader.readAsText(file);
+    };
+  }
+}
+
+function exportData(){
+  const dump = {};
+  for (let i=0; i<localStorage.length; i++){
+    const key = localStorage.key(i);
+    if (key.startsWith("week:") || key.startsWith("weeks-index:") || key.startsWith("longgoal:")){
+      dump[key] = localStorage.getItem(key);
+    }
+  }
+  const blob = new Blob([JSON.stringify(dump)], {type:"application/json"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "bitacora-respaldo-"+todayKey+".json";
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+/* ============================================================
+   INICIO
+============================================================ */
+render();
+</script>
+</body>
+</html>
